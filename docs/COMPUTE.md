@@ -43,6 +43,12 @@ redo the arithmetic:
   call count, with the caveat that these agentic calls are far larger than
   typical queries and the true figure is plausibly higher. Order-of-magnitude
   only: days of one household's electricity, not a data centre's.
+- **Water** — applied to that energy range, not measured. On-site cooling water
+  at 0.15–1.8 L per kWh: the low end is the lowest fleet figure large cloud
+  operators report for their own sites (AWS, 0.15 L/kWh for 2024), the high end
+  the commonly cited industry average. Shown in 600 mL bottles. Water used to
+  generate the electricity is left out and is usually the larger share, so
+  this is a floor on a range that is already order-of-magnitude only.
 
 ## Models used
 

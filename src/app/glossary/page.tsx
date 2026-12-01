@@ -49,6 +49,19 @@ const RATES: Record<string, { in: number; out: number; cacheRead: number }> = {
   'claude-sonnet-5': { in: 3, out: 15, cacheRead: 0.3 },
 };
 
+// On-site cooling water per kWh of data centre energy (water usage
+// effectiveness). Low: the lowest fleet figures large cloud operators report
+// for their own sites (AWS 0.15 L/kWh for 2024). High: the commonly cited
+// industry average of 1.8 L/kWh. Water used to generate the electricity is
+// not included. Stated assumption, same footing as the energy range.
+const WATER_L_PER_KWH = { lo: 0.15, hi: 1.8 };
+const BOTTLE_L = 0.6;
+
+// Small quantities keep one decimal, larger ones are whole numbers.
+function fmtQty(n: number): string {
+  return n < 10 ? (Math.round(n * 10) / 10).toString() : Math.round(n).toLocaleString();
+}
+
 async function fetchComputeLog(): Promise<ComputeEntry[]> {
   try {
     const res = await fetch(COMPUTE_LOG_URL, { next: { revalidate: 3600 } });
@@ -96,6 +109,9 @@ export default async function Glossary() {
     }
     listCostUSD += (m.input / 1e6) * r.in + (m.output / 1e6) * r.out + (m.cacheRead / 1e6) * r.cacheRead;
   }
+  // Water follows from the energy range: kWh at 0.3 and 3 Wh per call, times L per kWh.
+  const waterLo = ((totalCalls * 0.3) / 1000) * WATER_L_PER_KWH.lo;
+  const waterHi = ((totalCalls * 3) / 1000) * WATER_L_PER_KWH.hi;
   return (
     <SheetShell>
       <SheetNav current="glossary" />
@@ -411,7 +427,11 @@ export default async function Glossary() {
           assumptions stated: cost is priced at Anthropic&rsquo;s published list rates (June 2026) as if every
           token were billed at API prices — actual spend ran partly on subscription plans; energy has no
           credible per-token public figure, so the range applies commonly cited per-query estimates
-          (~0.3&ndash;3&nbsp;Wh) while noting these agentic calls are far larger than typical queries.
+          (~0.3&ndash;3&nbsp;Wh) while noting these agentic calls are far larger than typical queries; water
+          applies on-site cooling figures of {WATER_L_PER_KWH.lo}&ndash;{WATER_L_PER_KWH.hi}&nbsp;L per kWh to that
+          energy range (low: the lowest figures large cloud operators report for their own sites; high: a commonly
+          cited industry average), shown in {BOTTLE_L * 1000}&nbsp;mL bottles. Water used to generate the
+          electricity is left out, and is usually the larger share.
         </Footnote>
         {byModel.size === 0 ? (
           <div style={{ fontSize: 12, color: MID }}>Compute log unavailable right now — see the repository.</div>
@@ -436,7 +456,9 @@ export default async function Glossary() {
               indicatively {Math.round(totalCalls * 0.3 / 1000 * 10) / 10}&ndash;
               {Math.round(totalCalls * 3 / 1000)}&nbsp;kWh across {totalCalls.toLocaleString()} calls at
               0.3&ndash;3&nbsp;Wh per call — plausibly higher given call size; of the order of days of one
-              household&rsquo;s electricity, stated to be checked, not cited.
+              household&rsquo;s electricity, stated to be checked, not cited. Water indicatively{' '}
+              {fmtQty(waterLo)}&ndash;{fmtQty(waterHi)}&nbsp;litres of on-site cooling water, about{' '}
+              {fmtQty(waterLo / BOTTLE_L)}&ndash;{fmtQty(waterHi / BOTTLE_L)} bottles of {BOTTLE_L * 1000}&nbsp;mL.
             </span>
           </div>
         )}
