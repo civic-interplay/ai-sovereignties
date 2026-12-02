@@ -92,7 +92,7 @@
   },
   {
     "date": "2026-11-15",
-    "commit": "working",
+    "commit": "c2d286c",
     "dataCentres": 133,
     "operating": 57,
     "pipeline": 68,
@@ -101,6 +101,32 @@
     "mwPipeline": 15179,
     "proposedSites": 28,
     "newsItems": 102,
+    "newsHumanChecked": 0
+  },
+  {
+    "date": "2026-11-27",
+    "commit": "59ed573",
+    "dataCentres": 142,
+    "operating": 56,
+    "pipeline": 79,
+    "withMw": 59,
+    "mwOperating": 1882,
+    "mwPipeline": 21161,
+    "proposedSites": 23,
+    "newsItems": 120,
+    "newsHumanChecked": 0
+  },
+  {
+    "date": "2026-12-02",
+    "commit": "working",
+    "dataCentres": 142,
+    "operating": 56,
+    "pipeline": 79,
+    "withMw": 59,
+    "mwOperating": 1882,
+    "mwPipeline": 21161,
+    "proposedSites": 31,
+    "newsItems": 124,
     "newsHumanChecked": 0
   }
 ]

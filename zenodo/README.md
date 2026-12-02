@@ -1,6 +1,6 @@
 # AI Sovereignties — Australian data centre tracker (summary data)
 
-**Snapshot: 2026-11-27** · Sarah Barns (RMIT University), Civic Interplay
+**Snapshot: 2026-12-02** · Sarah Barns (RMIT University), Civic Interplay
 · Concept DOI [10.5281/zenodo.21026429](https://doi.org/10.5281/zenodo.21026429) (always resolves to the latest version)
 · Live version: <https://datacentres.civicinterplay.io> · Code: <https://github.com/civic-interplay/ai-sovereignties>
 · Licence: CC-BY-4.0
@@ -14,18 +14,18 @@ and water arrangements, and the public contestation forming around them.
 
 | File | Rows | Grain |
 |---|---|---|
-| `sites.csv` | 193 | One row per tracked site or project. |
-| `contestation_items.csv` | 120 | One row per source event (article, submission, motion, statement). Joins to sites on `site_id`. |
+| `sites.csv` | 201 | One row per tracked site or project. |
+| `contestation_items.csv` | 124 | One row per source event (article, submission, motion, statement). Joins to sites on `site_id`. |
 | `rejected_candidates.csv` | 19 | Candidates the pipeline proposed and a human rejected. NOT sites — kept as the discovery false-positive log. |
 | `data-dictionary.md` | — | Every column, defined. |
 
 ## What is in this snapshot
 
-- **143** data-centre rows; **50** other infrastructure rows.
+- **143** data-centre rows; **58** other infrastructure rows.
 - **144** rows carry coordinates and appear on the published map.
-- **23** rows are unreviewed pipeline discoveries, prefixed `[PROPOSED]`, excluded from all published statistics.
+- **31** rows are unreviewed pipeline discoveries, prefixed `[PROPOSED]`, excluded from all published statistics.
 - **19** candidates were proposed by the pipeline and rejected by a human. From v0.2.1 they live in `rejected_candidates.csv` rather than in `sites.csv`, where earlier versions mixed them in. They are published, not deleted: they are the only direct measure of how precise automated discovery is, and removing them would make the pipeline's error rate unmeasurable.
-- **81** of 120 contestation items are below the 0.6 confidence threshold and have not been human-checked.
+- **84** of 124 contestation items are below the 0.6 confidence threshold and have not been human-checked.
 
 Data-centre rows by jurisdiction:
 
