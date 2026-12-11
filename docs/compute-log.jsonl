@@ -61,3 +61,4 @@
 {"date":"2026-12-02","kind":"pipeline","source":"press","model":"claude-sonnet-5","calls":1,"input_tokens":10582,"output_tokens":418}
 {"date":"2026-12-02","kind":"pipeline","source":"discovery","model":"claude-sonnet-5","calls":25,"input_tokens":28790,"output_tokens":5372}
 {"date":"2026-12-02","kind":"pipeline","source":"press","model":"claude-sonnet-5","calls":1,"input_tokens":10856,"output_tokens":451}
+{"date":"2026-12-11","kind":"pipeline","source":"press","model":"claude-sonnet-5","calls":1,"input_tokens":10831,"output_tokens":471}
