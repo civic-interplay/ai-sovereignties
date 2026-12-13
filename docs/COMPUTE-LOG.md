@@ -429,12 +429,14 @@ Token counts, from the `usage` block in the session transcript (all
 
 | Session | Calls | Input (incl. cache write) | Output | Cache read |
 | --- | ---: | ---: | ---: | ---: |
-| 13 Dec (14:50-20:30 AEDT) | 154 | 338,489 | 100,153 | 23,580,092 |
+| 13 Dec, main session (14:50-21:30 AEDT) | 234 | 462,415 | 165,390 | 37,561,099 |
+| Subagent: coverage search for missing projects | 31 | 175,839 | 29,350 | 3,291,443 |
+| Subagent: NSW SSD records checked against the portal | 52 | 150,856 | 31,779 | 5,291,957 |
+| Total | 317 | 789,110 | 226,519 | 46,144,499 |
 
 The cache-read column is the conversation re-read on each call and is not
-added to the other columns. One background subagent (a coverage search for
-projects missing from the tracker) was still running when this entry was
-written and is not counted.
+added to the other columns. Not counted: one subagent for work outside this
+tracker.
 
 **What it bought:** seven discovery-pipeline rows from 2 Dec set to Reject
 (two duplicates of Dalby, five NSW DAs with no data centre development type).
@@ -461,3 +463,22 @@ Hazelmere note took its refusal reasons from press reports; the minutes give
 power, noise and chemical storage only in the panel's reasoning, not in the
 formal reasons. The Dalby petition count (24,624) is from a search snippet
 and has not been checked against the parliament site.
+
+Second part, same evening: coverage check and NSW portal check.
+
+**What it bought:** a search for projects missing from the tracker, then a
+check of NSW records against the Planning Portal. 13 new rows mapped (QLD 5,
+NSW 4, VIC 2, SA 1, WA 1); GreenSquareDC MEL1 and IREN Bundey pinned. Julius
+Avenue set to Approved (IPC, 26 Nov 2026, 120 MW). Ten NSW SSD rows confirmed
+on the portal, pinned from the portal's spatial data, with status and MW
+taken from the consent documents. The 125.4 MW Stockland reports for MPark
+Stage 2 is the sum of the two consents (76.4 MW and 49 MW). 36 [PROPOSED]
+rows added from directory sources; 18 small operating sites approved, two
+Tasmanian sites held because no proponent is named. FACT-CHECKING-GUIDE now
+says approved capacity comes from the consent, not the register page.
+
+**Errors, for the record:** the coverage search relied on two aggregator
+sites, and one of them still listed Julius Avenue as under assessment after
+its approval. The portal page text gave the wrong approved MW for four NSW
+consents. An approval script was run twice and wrote its note twice on 18
+rows; the duplicates were removed.
