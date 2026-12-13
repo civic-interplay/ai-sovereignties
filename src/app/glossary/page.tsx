@@ -316,17 +316,30 @@ export default async function Glossary() {
         </Term>
       </Panel>
 
-      <SectionHead>Water & energy</SectionHead>
+      <SectionHead id="water-energy">Water & energy</SectionHead>
       <Panel>
+        <Term name="Disclosure (water and energy)">
+          what is reported through the planning approvals process on water consumption and energy
+          requirement for the new application. The map&rsquo;s Resource disclosures lenses show: for water,
+          a <em>volume</em> (for example megalitres a year), a <em>cooling method or ratio only</em> (such as
+          &ldquo;closed-loop&rdquo; or a WUE figure, with no volume), a <em>company or press figure only</em>
+          (stated in marketing or news but not in the planning record), or <em>not stated</em>. For energy:
+          <em> energy use</em> (gigawatt-hours a year), <em>capacity only</em> (megawatts or MVA, the size of
+          the grid connection, which does not say how much electricity the site will use), a company or press
+          figure only, or not stated. <em>Approved without a figure</em> means the site has been approved, or
+          built, and its planning record states no figure. <em>Not yet checked</em> means nobody has read the
+          record for this yet; it is not evidence either way. Coded from the disclosure audit and from
+          planning documents read by hand; each row&rsquo;s note gives the basis.
+        </Term>
         <Term name="Closed-loop" color={CATEGORY.closedLoop}>
           cooling water recirculates; mains/potable water is drawn only for periodic top-up, not continuous
           evaporative use. Coded as Low water risk &mdash; but read that coding as a <em>claim</em>, not a
-          measurement. Of the 23 data centres carrying it, only four have any volume figure attached and two
-          of those rest on a primary record; the rest come from operator design specifications, vendor
-          material or sustainability reporting. Each row&rsquo;s note states which.
+          measurement. Few of the data centres carrying it have any volume figure attached. Most rest on
+          operator design specifications, vendor material or sustainability reporting. Each row&rsquo;s note
+          states which.
         </Term>
-        <Term name="Water risk">
-          High = continuous draw on potable supply in a stressed catchment; Medium = some pressure on local
+        <Term name="Water stress (water risk)">
+          shown on the map&rsquo;s Resource risks lens. High = continuous draw on potable supply in a stressed catchment; Medium = some pressure on local
           supply; Low = a closed-loop or air-cooled design is <em>claimed</em>. Blank / n-a = <em>not yet
           assessed</em> &mdash; data centres always draw water, so an unassessed site is never evidence of low
           risk. The three levels are not evidenced alike: High is drawn mostly from exhibited environmental
@@ -342,6 +355,17 @@ export default async function Glossary() {
         <Term name="Grid — mixed / coal-gas heavy">
           drawing from the general grid; &ldquo;coal/gas heavy&rdquo; where the regional grid mix or the
           project&rsquo;s own filings indicate predominantly fossil supply.
+        </Term>
+        <Term name="Energy source">
+          shown on the map&rsquo;s Resource risks lens. Primarily inferred from the state grid or company
+          statements, not from planning documents. Few planning records say where a site&rsquo;s electricity
+          will come from.
+        </Term>
+        <Term name="Concerns raised">
+          the grounds cited in the objections, submissions and news items we have logged against a site, counting
+          only items that oppose the project or set conditions on it. Shown in the site&rsquo;s popup with the
+          number of items citing each ground. It covers logged items only: most submissions made inside planning
+          processes have not yet been logged.
         </Term>
         <Term name="Gas — dedicated or on-site">
           energy coding: a gas-fired plant is built, contracted or financed to supply this site, on the campus or

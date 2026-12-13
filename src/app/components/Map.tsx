@@ -477,7 +477,57 @@ function matchList(colors: Record<string, string>, order: string[]): string[] {
   return out;
 }
 
-type Lens = 'kind' | 'sovereignty' | 'country' | 'capital' | 'water' | 'energy' | 'register' | 'super';
+// --- "Currently disclosed" lenses (water and energy) ---
+// The water and energy lenses colour each data centre by what its planning
+// record states, not by our rating of its risk. The rating mixed record
+// figures, our inference and operator claims in one scale, and folded "the
+// record says nothing" into the same grey as "nobody has looked". Leading with
+// disclosure makes the absence visible, which is what the tracker measures.
+// The risk rating and energy source stay in the popup as context.
+//
+// Status scale: blue = figure on the record (the good state), amber = not
+// stated while still in assessment, red = approved or built with no figure on
+// the record ("approved prior to disclosure"). Purple sits off-scale for a
+// company or press figure that never entered the record. Grey = not checked.
+// Validated 13 Dec 2026 (dataviz validate_palette.js, all pairs, dark #0a0c0b
+// and light #ffffff): CVD worst ΔE 8.1 (purple↔deep blue, protan), normal-
+// vision worst 15.9. Lightness-band and chroma-floor checks fail by design:
+// this is a status scale, grey is meant to read neutral, and amber/blue sit
+// bright like the water ramp. On the light map the bright blue and amber are
+// under 3:1 against white; the dark edge on solid dots carries them.
+const DISC_COLORS: Record<string, string> = {
+  figure: '#4db8ff',
+  // Part of the picture: a deeper, more saturated blue than a full figure, so
+  // it reads as "something on the record, but not the number that matters".
+  // (#2a6f99 was tried first and failed the normal-vision floor against grey.)
+  partial: '#3b5fc0',
+  claim: C_PURPLE,
+  unstated: '#fab219',
+  approved_unstated: '#d03b3b',
+  unchecked: C_NEUTRAL,
+  // Not a data centre: drawn faint, left out of the legend and the counts.
+  na: 'rgba(127,138,124,0.3)',
+  other: 'rgba(127,138,124,0.3)',
+};
+const DISC_LABELS_WATER: Record<string, string> = {
+  figure: 'Water volume in planning record',
+  partial: 'Cooling method or ratio only',
+  claim: 'Company or press figure only',
+  unstated: 'Not stated (in assessment)',
+  approved_unstated: 'Approved without a figure',
+  unchecked: 'Not yet checked',
+};
+const DISC_LABELS_ENERGY: Record<string, string> = {
+  figure: 'Energy use (GWh) in planning record',
+  partial: 'Capacity only (MW / MVA)',
+  claim: 'Company or press figure only',
+  unstated: 'Not stated (in assessment)',
+  approved_unstated: 'Approved without a figure',
+  unchecked: 'Not yet checked',
+};
+const DISC_ORDER = ['figure', 'partial', 'claim', 'unstated', 'approved_unstated', 'unchecked'];
+
+type Lens = 'kind' | 'sovereignty' | 'country' | 'capital' | 'water' | 'energy' | 'waterRisk' | 'energySource' | 'register' | 'super';
 
 // Colour expressions, one per lens. Switched at runtime via setPaintProperty.
 const COLOR_EXPR: Record<Lens, mapboxgl.ExpressionSpecification> = {
@@ -485,8 +535,10 @@ const COLOR_EXPR: Record<Lens, mapboxgl.ExpressionSpecification> = {
   sovereignty: ['match', ['get', 'sovereignty'], ...matchList(SOV_COLORS, SOV_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
   country: ['match', ['get', 'ownershipCountryKey'], ...matchList(COUNTRY_COLORS, COUNTRY_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
   capital: ['match', ['get', 'ownerTypeKey'], ...matchList(CAPITAL_COLORS, CAPITAL_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  water: ['match', ['get', 'waterRiskKey'], ...matchList(WATER_COLORS, WATER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  energy: ['match', ['get', 'energyKey'], ...matchList(ENERGY_COLORS, ENERGY_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
+  water: ['match', ['get', 'waterDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
+  energy: ['match', ['get', 'energyDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
+  waterRisk: ['match', ['get', 'waterRiskKey'], ...matchList(WATER_COLORS, WATER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
+  energySource: ['match', ['get', 'energyKey'], ...matchList(ENERGY_COLORS, ENERGY_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
   register: ['match', ['get', 'register'], ...matchList(REGISTER_COLORS, REGISTER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
   super: ['match', ['get', 'exposureChannelKey'], ...matchList(SUPER_COLORS, SUPER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
 };
@@ -507,11 +559,18 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
   const [capitals, setCapitals] = useState<string[]>([]);
   const [waters, setWaters] = useState<string[]>([]);
   const [energies, setEnergies] = useState<string[]>([]);
+  const [waterRisks, setWaterRisks] = useState<string[]>([]);
+  const [energySources, setEnergySources] = useState<string[]>([]);
   const [regs, setRegs] = useState<string[]>([]);
   const [supers, setSupers] = useState<string[]>([]);
   const [stages, setStages] = useState<string[]>([]);
   // How much of the map is sized on a real number vs no disclosed capacity.
   const [capCount, setCapCount] = useState<{ known: number; total: number }>({ known: 0, total: 0 });
+  // Sites per legend key, per lens, so each legend line says how much of the
+  // map it covers. Without counts a reader cannot see that grey ("not yet
+  // assessed") is most of the water and energy lenses.
+  const [concernTally, setConcernTally] = useState({ waterConcern: 0, energyConcern: 0 });
+  const [legendCounts, setLegendCounts] = useState<Partial<Record<Lens, Record<string, number>>>>({});
   // Stages currently included. Empty set means no filter (show everything),
   // which is also the initial state — the map should open unfiltered.
   const [stageFilter, setStageFilter] = useState<Set<string>>(new Set());
@@ -728,8 +787,8 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       const sovSet = new Set(data.features.map((f) => (f.properties?.sovereignty as string) ?? 'other'));
       const countrySet = new Set(data.features.map((f) => (f.properties?.ownershipCountryKey as string) ?? 'other'));
       const capitalSet = new Set(data.features.map((f) => (f.properties?.ownerTypeKey as string) ?? 'other'));
-      const waterSet = new Set(data.features.map((f) => (f.properties?.waterRiskKey as string) ?? 'na'));
-      const energySet = new Set(data.features.map((f) => (f.properties?.energyKey as string) ?? 'unknown'));
+      const waterSet = new Set(data.features.map((f) => (f.properties?.waterDiscKey as string) ?? 'na'));
+      const energySet = new Set(data.features.map((f) => (f.properties?.energyDiscKey as string) ?? 'na'));
       const registerSet = new Set(data.features.map((f) => (f.properties?.register as string) ?? 'none'));
       const superSet = new Set(data.features.map((f) => (f.properties?.exposureChannelKey as string) ?? 'none'));
       const stageSet = new Set(data.features.map((f) => (f.properties?.stageKey as string) ?? 'unknown'));
@@ -737,14 +796,42 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       setSovs(SOV_ORDER.filter((k) => sovSet.has(k)));
       setCountries(COUNTRY_ORDER.filter((k) => countrySet.has(k)));
       setCapitals(CAPITAL_ORDER.filter((k) => capitalSet.has(k)));
-      setWaters(WATER_ORDER.filter((k) => waterSet.has(k)));
-      setEnergies(ENERGY_ORDER.filter((k) => energySet.has(k)));
+      setWaters(DISC_ORDER.filter((k) => waterSet.has(k)));
+      setEnergies(DISC_ORDER.filter((k) => energySet.has(k)));
+      const waterRiskSet = new Set(data.features.map((f) => (f.properties?.waterRiskKey as string) ?? 'na'));
+      const energySourceSet = new Set(data.features.map((f) => (f.properties?.energyKey as string) ?? 'unknown'));
+      setWaterRisks(WATER_ORDER.filter((k) => waterRiskSet.has(k)));
+      setEnergySources(ENERGY_ORDER.filter((k) => energySourceSet.has(k)));
       setRegs(REGISTER_ORDER.filter((k) => registerSet.has(k)));
       setSupers(SUPER_ORDER.filter((k) => superSet.has(k)));
       setStages(STAGE_ORDER.filter((k) => stageSet.has(k)));
       setCapCount({
         known: data.features.filter((f) => typeof f.properties?.capacity === 'number').length,
         total: data.features.length,
+      });
+      const tally = (prop: string, fallback: string) => {
+        const c: Record<string, number> = {};
+        for (const f of data.features) {
+          const k = (f.properties?.[prop] as string) ?? fallback;
+          c[k] = (c[k] ?? 0) + 1;
+        }
+        return c;
+      };
+      setConcernTally({
+        waterConcern: data.features.filter((f) => f.properties?.waterConcern === true).length,
+        energyConcern: data.features.filter((f) => f.properties?.energyConcern === true).length,
+      });
+      setLegendCounts({
+        kind: tally('kind', 'other'),
+        sovereignty: tally('sovereignty', 'other'),
+        country: tally('ownershipCountryKey', 'other'),
+        capital: tally('ownerTypeKey', 'other'),
+        water: tally('waterDiscKey', 'na'),
+        energy: tally('energyDiscKey', 'na'),
+        waterRisk: tally('waterRiskKey', 'na'),
+        energySource: tally('energyKey', 'unknown'),
+        register: tally('register', 'none'),
+        super: tally('exposureChannelKey', 'none'),
       });
       const flagSet = new Set<string>();
       for (const f of data.features) {
@@ -1122,8 +1209,10 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
           sovereignty: SOV_COLORS[p.sovereignty] ?? SOV_COLORS.other,
           country: COUNTRY_COLORS[p.ownershipCountryKey] ?? COUNTRY_COLORS.other,
           capital: CAPITAL_COLORS[p.ownerTypeKey] ?? CAPITAL_COLORS.other,
-          water: WATER_COLORS[p.waterRiskKey] ?? WATER_COLORS.other,
-          energy: ENERGY_COLORS[p.energyKey] ?? ENERGY_COLORS.unknown,
+          water: DISC_COLORS[p.waterDiscKey] ?? DISC_COLORS.other,
+          energy: DISC_COLORS[p.energyDiscKey] ?? DISC_COLORS.other,
+          waterRisk: WATER_COLORS[p.waterRiskKey] ?? WATER_COLORS.other,
+          energySource: ENERGY_COLORS[p.energyKey] ?? ENERGY_COLORS.unknown,
           register: REGISTER_COLORS[p.register] ?? REGISTER_COLORS.none,
           super: SUPER_COLORS[p.exposureChannelKey] ?? SUPER_COLORS.none,
         };
@@ -1131,32 +1220,52 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
 
         const sovereignty = p.sovereigntyLabel || '';
-        const rows = [
-          p.status && row('Status', p.status),
-          // Ownership chain, most-proximate to ultimate. Each row appears only
-          // when the field is populated in Notion.
-          p.operator && row('Operator', p.operator),
+        // Short by default: the facts most readers want, one line each.
+        // Everything else sits behind a "More about this site" toggle, so
+        // nothing is lost but the popup fits on a laptop screen.
+        const isDC = p.kind === 'data_centre';
+        // Drop bracketed qualifiers in the summary; the full text is in "More".
+        const short = (v: string) => String(v).replace(/\s*\([^)]*\)/g, '').trim();
+        const area = Number(p.siteArea) > 0
+          ? Number(p.siteArea).toLocaleString('en-AU') + ' ha' +
+            (p.areaSource && /company|news|press/i.test(p.areaSource) ? ' (company or press)' : '')
+          : '';
+        const owner = p.ultimateOwner || p.parent;
+        const summary = [
+          (p.status || p.capacity) &&
+            row('Status', [p.status, p.capacity && p.capacity + ' MW'].filter(Boolean).join(' · ')),
+          p.operator && row('Operator', short(p.operator)),
+          owner && row('Owner', short(owner) + (p.ownershipCountry ? ' · ' + short(p.ownershipCountry) : '')),
+          (p.pathway || p.publicNotice) &&
+            row('Pathway', [p.pathway, p.publicNotice].filter(Boolean).join(' · ')),
+          flagsHtml(p.governanceFlags),
+          isDC && row('Water disclosed', DISC_LABELS_WATER[p.waterDiscKey] ?? 'Not yet checked'),
+          isDC && row('Energy disclosed', DISC_LABELS_ENERGY[p.energyDiscKey] ?? 'Not yet checked'),
+          p.concernGrounds &&
+            row('Concerns raised', String(p.concernGrounds).split(', ').slice(0, 2).map((g) => g.replace(/\s*\(\d+\)$/, '')).join(', ')),
+        ].filter(Boolean).join('');
+        const more = [
+          p.operator && p.operator !== short(p.operator) && row('Operator', p.operator),
           p.parent && row('Parent', p.parent),
           p.ultimateOwner && row('Ultimate owner', p.ultimateOwner),
           p.ownerType && row('Owner type', p.ownerType),
-          p.ownershipCountry && row('Owner country', p.ownershipCountry),
+          p.ownershipCountry && p.ownershipCountry !== short(p.ownershipCountry) && row('Owner country', p.ownershipCountry),
           (p.exposureChannelKey && p.exposureChannelKey !== 'none')
             ? row('Super exposure', (SUPER_LABELS[p.exposureChannelKey] ?? '') +
                 (Number(p.superExposure) > 0 ? ' · ' + Math.round(Number(p.superExposure) * 100) + '%' : ''))
             : '',
-          p.capacity && row('Capacity', p.capacity + ' MW'),
-          // Pathway, then any governance flags directly beneath it: the flags
-          // are findings about how this approval was handled, so they read as
-          // an annotation on the pathway rather than a separate attribute.
-          (p.pathway || p.publicNotice) &&
-            row('Pathway', [p.pathway, p.publicNotice].filter(Boolean).join(' · ')),
-          flagsHtml(p.governanceFlags),
           p.registers && row('Register', p.registers),
           p.tenants && row('Serves', p.tenants),
-          p.waterRisk && row('Water risk', p.waterRisk),
-          p.energySource && row('Energy', p.energySource),
+          area && row('Site area', area),
+          p.waterRisk && row('Water stress', p.waterRisk),
+          p.energySource && row('Energy source', p.energySource),
+          p.concernGrounds && row('All concerns', String(p.concernGrounds).split(', ').join('<br>')),
           p.state && row('Region', p.state),
-        ].filter(Boolean).join('');
+        ].filter(Boolean).join('') + lifecycleHtml(p);
+        const rows = summary + (more
+          ? '<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:10px;color:var(--ci-ink-dim);list-style:none;">More about this site ▸</summary>' +
+            '<div style="margin-top:4px;">' + more + '</div></details>'
+          : '');
 
         // Link to the full Notion entry (its Source field carries the report link),
         // rather than jumping straight to a raw external URL.
@@ -1178,7 +1287,6 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
             '<div style="font-size:13px;margin-bottom:4px;">' + (p.name || '') + '</div>' +
             (sovereignty ? '<div style="color:var(--ci-ink-dim);font-size:10px;margin-bottom:6px;">' + sovereignty + '</div>' : '') +
             rows +
-            lifecycleHtml(p) +
             provenanceHtml(p) +
             '<div style="margin-top:6px;display:flex;justify-content:space-between;gap:12px;">' + link + report + '</div>' +
             '</div>',
@@ -1382,18 +1490,38 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
     sovereignty: { items: sovs, colors: SOV_COLORS, labels: SOV_LABELS, title: 'Ownership' },
     country: { items: countries, colors: COUNTRY_COLORS, labels: COUNTRY_LABELS, title: 'Owner country' },
     capital: { items: capitals, colors: CAPITAL_COLORS, labels: CAPITAL_LABELS, title: 'Capital type' },
-    water: { items: waters, colors: WATER_COLORS, labels: WATER_LABELS, title: 'Water risk' },
-    energy: { items: energies, colors: ENERGY_COLORS, labels: ENERGY_LABELS, title: 'Energy source' },
+    water: { items: waters, colors: DISC_COLORS, labels: DISC_LABELS_WATER, title: "Water: what's disclosed" },
+    energy: { items: energies, colors: DISC_COLORS, labels: DISC_LABELS_ENERGY, title: "Energy: what's disclosed" },
+    waterRisk: { items: waterRisks, colors: WATER_COLORS, labels: WATER_LABELS, title: 'Water stress' },
+    energySource: { items: energySources, colors: ENERGY_COLORS, labels: ENERGY_LABELS, title: 'Energy source' },
     register: { items: regs, colors: REGISTER_COLORS, labels: REGISTER_LABELS, title: 'Sovereignty model' },
     super: { items: supers, colors: SUPER_COLORS, labels: SUPER_LABELS, title: 'Super / sovereign link' },
   }[lens];
   const { items, colors, labels, title: legendTitle } = legend;
+  const counts = legendCounts[lens] ?? {};
+  const isDisclosureLens = lens === 'water' || lens === 'energy';
+  // Total over the legend's own lines, so "not a data centre" (drawn faint on
+  // the disclosure lenses) is left out of the denominator.
+  const countTotal = items.reduce((a, k) => a + (counts[k] ?? 0), 0);
+  // The disclosure lenses say what each line means and where the rating went.
+  const concernSites = (flag: 'waterConcern' | 'energyConcern') => concernTally[flag];
+  const legendCaption =
+    lens === 'water'
+      ? 'Does the planning record state how much water the site will use? Red: approved or built with no figure on the record. Water stress is under Resource risks.'
+      : lens === 'energy'
+        ? 'Does the planning record state how much electricity the site will use a year? Capacity (MW) is the size of the connection, not use. Red: approved or built with no figure on the record.'
+        : lens === 'waterRisk'
+          ? `This is an assessment of catchment stress and cooling type, not necessarily as reported. "Low (claimed)" is mostly operator claims. Water use has been raised as a concern at ${concernSites('waterConcern')} sites in the objections and news we have logged (see popups).`
+          : lens === 'energySource'
+            ? `Primarily inferred from the state grid or company statements, not from planning documents. Energy load has been raised as a concern at ${concernSites('energyConcern')} sites in the objections and news we have logged (see popups).`
+            : null;
 
   // Which rail section set the lens that is currently colouring the map.
   const LENS_SECTION: Record<string, string> = {
     kind: 'infra',
     sovereignty: 'invest', country: 'invest', capital: 'invest', super: 'invest',
     water: 'resource', energy: 'resource',
+    waterRisk: 'risk', energySource: 'risk',
   };
   const legendOwner = LENS_SECTION[lens];
   // Overlay definitions. These live in their section's pop-out, not the rail —
@@ -1486,9 +1614,36 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               background: colors[k], boxShadow: `0 0 6px ${colors[k]}`,
             }}
           />
-          <span style={{ fontSize: 11.5 }}>{labels[k]}</span>
+          <span style={{ fontSize: 11.5, flex: 1 }}>{labels[k]}</span>
+          {countTotal > 0 && (
+            <span style={{ fontSize: 10.5, color: INK_MUTED, fontVariantNumeric: 'tabular-nums' }}>
+              {counts[k] ?? 0}
+            </span>
+          )}
         </div>
       ))}
+      {countTotal > 0 && (
+        <div style={{ fontSize: 10.5, color: INK_MUTED, padding: '2px 6px 0', textAlign: 'right' }}>
+          of {countTotal} {isDisclosureLens ? 'data centres' : 'sites'}
+        </div>
+      )}
+      {legendCaption && (
+        <div style={{ fontSize: 10.5, lineHeight: 1.55, color: INK_MUTED, padding: '6px 6px 2px' }}>
+          {legendCaption}
+        </div>
+      )}
+      {(isDisclosureLens || lens === 'waterRisk' || lens === 'energySource') && (
+        <div style={{ fontSize: 10.5, padding: '4px 6px 2px', display: 'flex', gap: 14 }}>
+          <a href="/glossary#water-energy" style={{ color: 'var(--ci-link)', textDecoration: 'none' }}>
+            Learn more
+          </a>
+          {isDisclosureLens && (
+            <a href={CONTACT_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--ci-link)', textDecoration: 'none' }}>
+              Needs updating? ↗
+            </a>
+          )}
+        </div>
+      )}
     </div>
   ) : null;
 
@@ -1892,12 +2047,21 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
           </button>
         </Section>
 
-        <Section title="Resource use" {...sectionProps('resource', ['water', 'energy'].includes(lens))} footer={legendOwner === 'resource' ? legendNode : null}>
+        <Section title="Resource disclosures" {...sectionProps('resource', ['water', 'energy'].includes(lens))} footer={legendOwner === 'resource' ? legendNode : null}>
           <button type="button" style={tab(lens === 'water')} onClick={() => setLens('water')}>
             Water
           </button>
           <button type="button" style={tab(lens === 'energy')} onClick={() => setLens('energy')}>
             Energy
+          </button>
+        </Section>
+
+        <Section title="Resource risks" {...sectionProps('risk', ['waterRisk', 'energySource'].includes(lens))} footer={legendOwner === 'risk' ? legendNode : null}>
+          <button type="button" style={tab(lens === 'waterRisk')} onClick={() => setLens('waterRisk')}>
+            Water stress
+          </button>
+          <button type="button" style={tab(lens === 'energySource')} onClick={() => setLens('energySource')}>
+            Energy source
           </button>
         </Section>
 

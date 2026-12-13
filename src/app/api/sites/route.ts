@@ -9,6 +9,7 @@
 //   NOTION_DATABASE_ID  – optional; defaults to the tracker below
 
 import { isStateAssessed } from '@/lib/tracker';
+import { fetchNews } from '@/lib/news';
 
 const DEFAULT_DATABASE_ID = '8b537010f4cb4aa6b6df470f9d0d40c9';
 const NOTION_VERSION = '2022-06-28';
@@ -86,6 +87,29 @@ function sovereigntyKey(value: string | null): string {
   if (value.includes('Government')) return 'government';
   if (value.includes('AUKUS') || value.includes('Defence')) return 'defence';
   return 'other';
+}
+
+// "Currently disclosed": does the planning record state a water or energy
+// figure for this site? Same categories as the disclosure audit
+// (docs/disclosure-audit/results_audit.json: yes / partial / no). Blank in
+// Notion means nobody has checked yet, and stays distinct from "not stated".
+//
+// "approved_unstated" is the site-level form of "approved prior to
+// disclosure": the site holds an approval (or is built) and its record states
+// no figure, whether or not the company has published one elsewhere. It needs
+// no policy cut-off date, so it reads the same in every state.
+const APPROVED_STATUSES = new Set(['Approved / permitted', 'Under Construction', 'Producing']);
+function disclosureKey(value: string | null, status: string | null, kind: string): string {
+  if (kind !== 'data_centre') return 'na';
+  if (!value) return 'unchecked';
+  // Full figure: energy consumption (GWh a year) or water volume (ML a year).
+  if (value.startsWith('Consumption') || value.startsWith('Volume') || value.startsWith('Figure')) return 'figure';
+  // Part of the picture on the record: energy capacity (MW / MVA) without
+  // consumption, or a water method or ratio (closed-loop, WUE) without volume.
+  if (value.startsWith('Capacity') || value.startsWith('Method')) return 'partial';
+  if (status && APPROVED_STATUSES.has(status)) return 'approved_unstated';
+  if (value.startsWith('Company')) return 'claim';
+  return 'unstated';
 }
 
 // Collapse the "Water Risk" select into a short key the map styles on.
@@ -224,6 +248,7 @@ async function queryNotion(token: string, databaseId: string) {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
         properties: {
+          pageId: page.id,
           name: plain(props['Company / Project']) || 'Untitled',
           kind: kindOf(infraType),
           infraType: label(infraType),
@@ -260,6 +285,9 @@ async function queryNotion(token: string, databaseId: string) {
           // Lifecycle / ownership-transfer view: who owns the land vs who ends up
           // owning the asset, plus the key dates. Drives the popup infographic.
           landowner: plain(props['Landowner']),
+          // Site area in hectares, and where that figure came from.
+          siteArea: num(props['Site area (ha)']),
+          areaSource: selectName(props['Area source']),
           announcementDate: dateVal(props['Announcement date']),
           approvalDate: dateVal(props['Approval date']),
           firstContest: rollupDate(props['Earliest contestation']),
@@ -280,6 +308,10 @@ async function queryNotion(token: string, databaseId: string) {
           waterRiskKey: waterRiskKey(selectName(props['Water Risk'])),
           energySource: label(selectName(props['Energy Source'])),
           energyKey: energyKey(selectName(props['Energy Source'])),
+          waterDisclosure: selectName(props['Water disclosure']),
+          waterDiscKey: disclosureKey(selectName(props['Water disclosure']), selectName(props['Status']), kindOf(infraType)),
+          energyDisclosure: selectName(props['Energy disclosure']),
+          energyDiscKey: disclosureKey(selectName(props['Energy disclosure']), selectName(props['Status']), kindOf(infraType)),
           investmentSignal: selectName(props['Investment Signal']),
           mineralFocus: multiNames(props['Mineral Focus']),
           notes: plain(props['Notes']),
@@ -312,6 +344,40 @@ async function queryNotion(token: string, databaseId: string) {
   return { features, updatedAt };
 }
 
+// Concerns raised about each site, from the Contestation Tracker: which
+// grounds (water use, energy load, noise...) opposing or conditional items
+// cite, and how many items. Supporting and neutral items are left out, so the
+// popup's "Concerns raised" line counts concerns only. Covers logged items
+// only: submissions inside planning documents are partly logged at best.
+// If the contestation read fails, the map still loads without this line.
+async function attachConcerns(features: Array<Record<string, unknown>>) {
+  let items: Awaited<ReturnType<typeof fetchNews>> = [];
+  try {
+    items = await fetchNews();
+  } catch {
+    return;
+  }
+  const bySite = new Map<string, { n: number; grounds: Record<string, number> }>();
+  for (const it of items) {
+    if (!it.siteId || (it.stance !== 'Opposing' && it.stance !== 'Conditional')) continue;
+    const key = it.siteId.replace(/-/g, '');
+    const entry = bySite.get(key) ?? { n: 0, grounds: {} };
+    entry.n += 1;
+    for (const g of it.grounds) entry.grounds[g] = (entry.grounds[g] ?? 0) + 1;
+    bySite.set(key, entry);
+  }
+  for (const f of features) {
+    const props = f.properties as Record<string, unknown>;
+    const entry = bySite.get(String(props.pageId ?? '').replace(/-/g, ''));
+    if (!entry) continue;
+    const ranked = Object.entries(entry.grounds).sort((a, b) => b[1] - a[1]);
+    props.concernCount = entry.n;
+    props.concernGrounds = ranked.map(([g, n]) => `${g} (${n})`).join(', ');
+    props.waterConcern = (entry.grounds['Water use'] ?? 0) > 0;
+    props.energyConcern = (entry.grounds['Energy load or grid'] ?? 0) > 0;
+  }
+}
+
 export async function GET() {
   const token = process.env.NOTION_TOKEN;
   const databaseId = process.env.NOTION_DATABASE_ID || DEFAULT_DATABASE_ID;
@@ -327,6 +393,7 @@ export async function GET() {
 
   try {
     const { features, updatedAt } = await queryNotion(token, databaseId);
+    await attachConcerns(features);
     return Response.json(
       { type: 'FeatureCollection', features, updatedAt },
       {

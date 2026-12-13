@@ -421,3 +421,43 @@ to delete the v0.2.0 files carried into the new-version draft may not apply
 to the current Zenodo, where a new draft can start empty. A first headless
 screenshot at 390 px suggested the sheet overflowed the screen; that came from
 headless Chrome's minimum window width, and phone emulation showed no overflow.
+
+## 2026-12-13: disclosure lenses, popups, Dalby and Hazelmere records (interactive session)
+
+Token counts, from the `usage` block in the session transcript (all
+`claude-opus-5-5`), to this entry:
+
+| Session | Calls | Input (incl. cache write) | Output | Cache read |
+| --- | ---: | ---: | ---: | ---: |
+| 13 Dec (14:50-20:30 AEDT) | 154 | 338,489 | 100,153 | 23,580,092 |
+
+The cache-read column is the conversation re-read on each call and is not
+added to the other columns. One background subagent (a coverage search for
+projects missing from the tracker) was still running when this entry was
+written and is not counted.
+
+**What it bought:** seven discovery-pipeline rows from 2 Dec set to Reject
+(two duplicates of Dalby, five NSW DAs with no data centre development type).
+Mulwala (Lambruk Mulwala Futures, 350 MW, feasibility) approved by hand. The
+Dalby record cites the Gazette No. 72 direction (27 Nov 2026, pp. 431-432);
+the CDC Hazelmere record is set to Refused and cites the DAP minutes. New
+Notion fields: Site area (ha), Area source, Water disclosure, Energy
+disclosure. Disclosure fields filled for 14 rows from the disclosure audit
+and planning documents.
+
+On the site: the water and energy lenses now show what the planning record
+discloses ("Resource disclosures"), with a red category for sites approved or
+built with no figure. Water stress and energy source moved to a new
+"Resource risks" section. Legend lines carry counts. Popups are shorter, with
+the rest behind a "More about this site" toggle, and list concerns raised in
+logged objections and news. The glossary has entries for disclosure, energy
+source and concerns raised. The disclosure palette was checked with a
+colour-vision validator (worst colour-blind separation ΔE 8.1).
+
+**Errors, for the record:** Dalby was first coded "figure in planning
+record" when its record states only capacity (MVA/MW); the categories were
+split into consumption versus capacity and volume versus method. The first
+Hazelmere note took its refusal reasons from press reports; the minutes give
+power, noise and chemical storage only in the panel's reasoning, not in the
+formal reasons. The Dalby petition count (24,624) is from a search snippet
+and has not been checked against the parliament site.
