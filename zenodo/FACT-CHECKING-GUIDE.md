@@ -39,6 +39,17 @@ were a higher one.
 6. **Directories** (DataCentreMap, PeeringDB, datacenters.com) — location
    leads only; capacities here are frequently stale or aspirational.
 
+**Approved capacity comes from the consent, not the register page.** A register
+entry (rung 2) often keeps the description from the original application after
+the consent or a modification changes the figure. Take the approved MW from the
+consent or modification instrument and its assessment report (rung 1), and say
+whether it is total power or IT load. Examples checked on 13 Dec 2026 against
+the NSW Major Projects portal:
+- SSD-63235720 (1-5 Khartoum Road): page says 35 MW; consent 76.4 MW (51.4 MW IT).
+- SSD-80814238 (Road 1): page says 34.3 MW, which is the IT load; consent 49 MW.
+- SSD-59416728 (Davis Road): page says 180 MW; consent 160.85 MW.
+- SSD-80018208 (Julius Avenue): page says up to 170 MW; consent 120 MW.
+
 ## 3. Checking negative claims (the audit's core)
 
 "The record discloses no energy or water data" is checked by **getting the
