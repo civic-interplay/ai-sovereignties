@@ -482,3 +482,45 @@ sites, and one of them still listed Julius Avenue as under assessment after
 its approval. The portal page text gave the wrong approved MW for four NSW
 consents. An approval script was run twice and wrote its note twice on 18
 rows; the duplicates were removed.
+
+## 2026-12-14: Civic Interplay brand guide (interactive session)
+
+Token counts not yet tallied for this session.
+
+**What it bought:** an audit of the brand as applied across civicinterplay.io,
+the October 2026 deck and the tracker. The site moved to Literata + Fragment
+Mono in November 2026; the deck template and the tracker were still on Fira
+Sans. A draft brand guide (v0.1) was built as a PowerPoint deck and as an
+editable HTML page that prints to PDF, with a brand skill for Claude. None of
+this touches the tracker data.
+
+**Errors, for the record:** three source photos had the logo dots baked in;
+converting them to black and white turned the dots into grey circles. They were
+replaced with the site's clean copies.
+
+**Later the same day (v0.2):** Sarah's workshop answers were applied to the
+PowerPoint, the HTML deck and the brand skill. The skill was packaged with
+fonts, logos and a colour-wash script for a shared folder. A branch moving the
+Civic Interplay site to the new palette was built and checked locally but not
+deployed. None of this touches the tracker data.
+
+## 2026-12-17: Northern Territory sites, review queue, map nav (interactive session)
+
+Token counts not yet tallied for this session.
+
+**What it bought:** the tracker had no Northern Territory data centres on the
+map. Beetaloo Digital at Weddell was checked against ABC News (22 July 2026)
+and the location Sarah supplied, verified by Sarah, pinned at the Finn Road
+midpoint and set to Approve. The pin is approximate. The 30-review queue was
+triaged. The NEXTDC GE1 duplicate was merged into the O'Briens Road row. Both
+Firmus Wesley Vale rows were pinned at the Mill Road midpoint, grouped as one
+campus, and the 52 MW row's status changed to "Before the Minister". FieldTeam's
+public data-centre feed was compared with ours for the NT. The map's masthead
+and phone nav links were made bold.
+
+**Errors, for the record:** the Territory Coordinator page and the Latrobe
+Council agenda returned 403 and were not read; the Latrobe agenda is recorded
+as "not read". An Overpass query failed and Nominatim road midpoints were used
+instead. The Notion query allowance ran out mid-session.
+
+**Not done:** the NSW council-DA check on 11 PANs through the ePlanning API.

@@ -1808,6 +1808,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               display: 'inline-block',
               marginTop: 8,
               fontSize: 10,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: 'var(--ci-link)',
@@ -1826,6 +1827,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               marginTop: 8,
               marginLeft: 14,
               fontSize: 10,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: 'var(--ci-link)',
@@ -1842,6 +1844,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               marginTop: 8,
               marginLeft: 14,
               fontSize: 10,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: 'var(--ci-link)',
@@ -1858,6 +1861,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               marginTop: 8,
               marginLeft: 14,
               fontSize: 10,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: 'var(--ci-link)',
@@ -1876,6 +1880,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
               marginTop: 8,
               marginLeft: 14,
               fontSize: 10,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               color: 'var(--ci-link)',
@@ -2245,7 +2250,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
             ['https://civicinterplay.io/sovereignties/', 'About ↗'],
           ] as const).map(([href, text]) => (
             <a key={href} href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-              style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ci-link)', textDecoration: 'none', padding: '6px 0' }}>
+              style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ci-link)', textDecoration: 'none', padding: '6px 0' }}>
               {text}
             </a>
           ))}
