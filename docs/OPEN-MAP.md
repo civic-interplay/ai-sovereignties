@@ -29,6 +29,16 @@ company for map data, and no key is needed.
 
 Colours and line widths are in `src/app/components/basemap.ts`.
 
+## Checking for missing detail
+
+    node scripts/basemap/check-detail.mjs
+
+This compares the sites on the live map with the saved background and lists any
+site with no street detail, or where it stops within about 2 km. GitHub runs it
+every Monday morning once this is on `main`, and after each refresh. A failed
+"Map street detail" run means a site needs a refresh, or that the check could
+not reach the site list. The run's summary says which.
+
 ## Why small files
 
 Cloudflare's static file hosting did not return part of a file when we asked
