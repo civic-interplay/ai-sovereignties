@@ -35,7 +35,7 @@ export default function Home() {
   }, [theme]);
 
   // key={theme}: switching remounts the map with the other basemap. Restyling
-  // a live Mapbox map drops every layer the site adds, so a clean remount is
+  // a live map drops every layer the site adds, so a clean remount is
   // the safer switch. The camera is carried across inside the component.
   return <Map key={theme} theme={theme} onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))} />;
 }

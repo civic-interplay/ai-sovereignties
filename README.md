@@ -6,7 +6,7 @@ The DOI above always resolves to the newest deposit. The current version,
 v0.3.0 (27 Nov 2026), is [10.5281/zenodo.24575072](https://doi.org/10.5281/zenodo.24575072).
 
 A map of Australia's critical AI infrastructure (rare-earth mines, refineries,
-data centres, energy & policy signals), rendered with Mapbox.
+data centres, energy & policy signals), drawn with MapLibre on an OpenStreetMap background.
 
 Live at https://datacentres.civicinterplay.io
 

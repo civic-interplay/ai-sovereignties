@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "T=$(grep -h '^NOTION_TOKEN=' \"$HOME/.config/contestation/.env\" 2>/dev/null | head -1 | cut -d= -f2-); [ -n \"$T\" ] && export NOTION_TOKEN=\"$T\"; next dev",
+    "predev": "node scripts/basemap/copy-worker.mjs",
+    "prebuild": "node scripts/basemap/copy-worker.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -20,8 +22,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",
     "@opennextjs/cloudflare": "^1.17.1",
-    "@types/mapbox-gl": "^3.4.1",
-    "mapbox-gl": "^3.21.0",
+    "maplibre-gl": "^6.23.1",
     "next": "16.1.5",
     "react": "19.1.5",
     "react-dom": "19.1.5"
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^20.19.39",
     "@types/react": "^19.1.5",
     "@types/react-dom": "^19.1.5",

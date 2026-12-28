@@ -145,12 +145,12 @@ body {
 	}
 
 	/* Pinch zooms on a phone; the +/- buttons only covered the map. */
-	.mapboxgl-ctrl-top-right {
+	.maplibregl-ctrl-top-right {
 		display: none;
 	}
-	/* Keep the Mapbox logo and attribution clear of the collapsed sheet. */
-	.mapboxgl-ctrl-bottom-left,
-	.mapboxgl-ctrl-bottom-right {
+	/* Keep the map credit clear of the collapsed sheet. */
+	.maplibregl-ctrl-bottom-left,
+	.maplibregl-ctrl-bottom-right {
 		bottom: calc(64px + env(safe-area-inset-bottom));
 	}
 

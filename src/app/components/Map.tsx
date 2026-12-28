@@ -1,18 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_FONT, NO_CLOSER_TILE, basemapStyle, setUpBasemap } from './basemap';
 import storiesData from '@/data/stories.json';
 import { CONTACT_URL } from '@/app/sheets/sheet-ui';
-
-// Public Mapbox token. If Next inlines NEXT_PUBLIC_MAPBOX_TOKEN at build time we
-// use it; otherwise the token is fetched at runtime from /api/config (build-time
-// inlining is unreliable on this Next + Turbopack + OpenNext stack). Publishable
-// (pk.) token, restricted by URL in the Mapbox account.
-if (process.env.NEXT_PUBLIC_MAPBOX_TOKEN) {
-  mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-}
 
 // Civic Interplay chrome tokens (light-touch: dark field kept, CI furniture).
 const CI_FONT = 'var(--font-fira), system-ui, sans-serif';
@@ -40,7 +33,7 @@ const DEFAULT_VIEW = 'au';
 
 // Phone layout (see globals.css): a title bar on top, a sheet along the bottom.
 const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches;
-function fitAustralia(m: mapboxgl.Map, duration: number) {
+function fitAustralia(m: maplibregl.Map, duration: number) {
   // fitBounds is loose on the globe projection, so set the camera directly:
   // at zoom 2.55 the continent (~42 degrees of longitude) spans ~360px.
   m.flyTo({ center: [134.6, -27.4], zoom: 2.45, duration });
@@ -466,13 +459,13 @@ const SUPER_LABELS: Record<string, string> = {
 };
 const SUPER_ORDER = ['operator', 'land', 'via_manager', 'none'];
 
-// Build a flattened ['key', '#colour', ..., fallback] list for a Mapbox `match`.
+// Build a flattened ['key', '#colour', ..., fallback] list for a map `match`.
 function matchList(colors: Record<string, string>, order: string[]): string[] {
   const out: string[] = [];
   for (const k of order) out.push(k, colors[k]);
   // Fallback for any value not in `order`. The register lens uses 'none' as its
   // catch-all rather than 'other', so fall through both to a hard default —
-  // Mapbox rejects an `undefined` here ("'undefined' value invalid. Use null instead").
+  // The map rejects an `undefined` here ("'undefined' value invalid. Use null instead").
   out.push(colors.other ?? colors.none ?? C_NEUTRAL);
   return out;
 }
@@ -530,17 +523,17 @@ const DISC_ORDER = ['figure', 'partial', 'claim', 'unstated', 'approved_unstated
 type Lens = 'kind' | 'sovereignty' | 'country' | 'capital' | 'water' | 'energy' | 'waterRisk' | 'energySource' | 'register' | 'super';
 
 // Colour expressions, one per lens. Switched at runtime via setPaintProperty.
-const COLOR_EXPR: Record<Lens, mapboxgl.ExpressionSpecification> = {
-  kind: ['match', ['get', 'kind'], ...matchList(KIND_COLORS, KIND_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  sovereignty: ['match', ['get', 'sovereignty'], ...matchList(SOV_COLORS, SOV_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  country: ['match', ['get', 'ownershipCountryKey'], ...matchList(COUNTRY_COLORS, COUNTRY_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  capital: ['match', ['get', 'ownerTypeKey'], ...matchList(CAPITAL_COLORS, CAPITAL_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  water: ['match', ['get', 'waterDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  energy: ['match', ['get', 'energyDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  waterRisk: ['match', ['get', 'waterRiskKey'], ...matchList(WATER_COLORS, WATER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  energySource: ['match', ['get', 'energyKey'], ...matchList(ENERGY_COLORS, ENERGY_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  register: ['match', ['get', 'register'], ...matchList(REGISTER_COLORS, REGISTER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
-  super: ['match', ['get', 'exposureChannelKey'], ...matchList(SUPER_COLORS, SUPER_ORDER)] as unknown as mapboxgl.ExpressionSpecification,
+const COLOR_EXPR: Record<Lens, maplibregl.ExpressionSpecification> = {
+  kind: ['match', ['get', 'kind'], ...matchList(KIND_COLORS, KIND_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  sovereignty: ['match', ['get', 'sovereignty'], ...matchList(SOV_COLORS, SOV_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  country: ['match', ['get', 'ownershipCountryKey'], ...matchList(COUNTRY_COLORS, COUNTRY_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  capital: ['match', ['get', 'ownerTypeKey'], ...matchList(CAPITAL_COLORS, CAPITAL_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  water: ['match', ['get', 'waterDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  energy: ['match', ['get', 'energyDiscKey'], ...matchList(DISC_COLORS, DISC_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  waterRisk: ['match', ['get', 'waterRiskKey'], ...matchList(WATER_COLORS, WATER_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  energySource: ['match', ['get', 'energyKey'], ...matchList(ENERGY_COLORS, ENERGY_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  register: ['match', ['get', 'register'], ...matchList(REGISTER_COLORS, REGISTER_ORDER)] as unknown as maplibregl.ExpressionSpecification,
+  super: ['match', ['get', 'exposureChannelKey'], ...matchList(SUPER_COLORS, SUPER_ORDER)] as unknown as maplibregl.ExpressionSpecification,
 };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -548,7 +541,7 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; onToggleTheme?: () => void } = {}) {
   const LIGHT = theme === 'light';
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
+  const map = useRef<maplibregl.Map | null>(null);
   // Which lens is active, and a ref so the (once-registered) popup handler can read it.
   const [lens, setLens] = useState<Lens>('kind');
   const lensRef = useRef<Lens>(lens);
@@ -611,7 +604,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
   // Story layer: personal stories from public submissions, placed by locality (never an address).
   const [storiesOn, setStoriesOn] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('stories') === '1');
   const storiesRef = useRef(storiesOn);
-  const meMarker = useRef<mapboxgl.Marker | null>(null);
+  const meMarker = useRef<maplibregl.Marker | null>(null);
   // Near me: the loaded sites, a way to open a site's card from outside a map
   // click, and the nearest few to the reader (computed on the device).
   const sitesData = useRef<GeoJSON.Feature[]>([]);
@@ -627,37 +620,24 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
   const [showNamedPlatform, setShowNamedPlatform] = useState(false);
   // Which named view is active, mirrored into ?view= so it can be shared.
   const [view, setView] = useState<string>(DEFAULT_VIEW);
-  // The Mapbox token may not be inlined at build time on this stack, so fetch it
-  // at runtime from /api/config before initialising the map.
-  const [tokenReady, setTokenReady] = useState<boolean>(!!mapboxgl.accessToken);
-
   useEffect(() => {
-    if (mapboxgl.accessToken) { setTokenReady(true); return; }
-    fetch('/api/config')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c) => {
-        const token = (c as { mapboxToken?: string } | null)?.mapboxToken;
-        if (token) mapboxgl.accessToken = token;
-      })
-      .catch(() => {})
-      .finally(() => setTokenReady(true));
-  }, []);
-
-  useEffect(() => {
-    if (!tokenReady) return;
     if (map.current || !mapContainer.current) return;
 
     // Honour ?view= on first paint, so a shared link opens on its city rather
     // than flying there after the national view has already rendered.
     const initial = CITY_VIEWS[viewFromUrl()];
 
-    const m = new mapboxgl.Map({
+    setUpBasemap();
+    const m = new maplibregl.Map({
       container: mapContainer.current,
-      style: LIGHT ? 'mapbox://styles/mapbox/light-v11' : 'mapbox://styles/mapbox/dark-v11',
+      style: basemapStyle(LIGHT),
       center: savedCamera?.center ?? initial.center,
       zoom: savedCamera?.zoom ?? initial.zoom,
       bearing: savedCamera?.bearing ?? 0,
       pitch: savedCamera?.pitch ?? 0,
+    });
+    m.on('error', (e) => {
+      if (e.error?.message !== NO_CLOSER_TILE) console.error(e.error);
     });
     // On a phone the national view at zoom 3.5 cuts off both coasts; fit the
     // continent between the title bar and the bottom sheet instead.
@@ -670,51 +650,9 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
     // Zoom in/out and a compass. The map previously had no zoom affordance at
     // all — scroll/pinch only, which is undiscoverable on a shared link and
     // unusable when presenting from a trackpad.
-    m.addControl(new mapboxgl.NavigationControl({ visualizePitch: false }), 'top-right');
-
-    // Lift the basemap's geography without lifting its field. Roads, coastline
-    // and place labels in dark-v11 are heavily muted, which reads as murky when
-    // someone is trying to find their own suburb — but the near-black field is
-    // load-bearing: every dot colour and both ordinal ramps were validated
-    // against #0a0c0b, so brightening the background would invalidate them.
-    // This lightens line and label layers only. BASEMAP_LIFT is the one dial:
-    // 0 = untouched, 1 = white. Our own layers are skipped by id.
-    const BASEMAP_LIFT = 0.34;
-    const lighten = (hex: string, amount: number) => {
-      const m2 = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-      if (!m2) return null;
-      const n = parseInt(m2[1], 16);
-      const mix = (c: number) => Math.round(c + (255 - c) * amount);
-      return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255]
-        .map((c) => mix(c).toString(16).padStart(2, '0'))
-        .join('')}`;
-    };
-    const liftBasemap = () => {
-      for (const layer of m.getStyle()?.layers ?? []) {
-        if (layer.id.startsWith('sites-') || layer.id.startsWith('supply-')) continue;
-        const props = layer.type === 'line' ? ['line-color']
-          : layer.type === 'symbol' ? ['text-color']
-          : [];
-        // Mapbox types these per-layer-type; we are walking layers generically,
-        // so the property name is only known at runtime.
-        const getPaint = m.getPaintProperty.bind(m) as (id: string, name: string) => unknown;
-        const setPaint = m.setPaintProperty.bind(m) as (id: string, name: string, value: unknown) => void;
-        for (const prop of props) {
-          try {
-            const cur = getPaint(layer.id, prop);
-            if (typeof cur !== 'string') continue;
-            const next = lighten(cur, BASEMAP_LIFT);
-            if (next) setPaint(layer.id, prop, next);
-          } catch {
-            // Layer does not carry this property — skip it rather than bail.
-          }
-        }
-      }
-    };
+    m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
 
     m.on('load', async () => {
-      // The lift exists for the dark basemap's muted labels; light-v11 needs none.
-      if (!LIGHT) liftBasemap();
       // Pull the live GeoJSON from the Notion-backed API route.
       let data: GeoJSON.FeatureCollection = EMPTY;
       try {
@@ -859,8 +797,8 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       // layer scales with zoom: about a third at the national view, two-thirds
       // at the metro views, full size only at street level. All layers share
       // the factor, so ring order (core < contested < fast-tracked) holds.
-      const capValue = ['coalesce', ['get', 'capacity'], -1] as unknown as mapboxgl.ExpressionSpecification;
-      const capKnown = ['>', capValue, -1] as unknown as mapboxgl.ExpressionSpecification;
+      const capValue = ['coalesce', ['get', 'capacity'], -1] as unknown as maplibregl.ExpressionSpecification;
+      const capKnown = ['>', capValue, -1] as unknown as maplibregl.ExpressionSpecification;
       const radius = (unknown: number, r30: number, r400: number, r1200: number) => {
         const base = [
           'case',
@@ -875,7 +813,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
           9, ['*', 0.65, base],
           11, ['*', 0.85, base],
           13, base,
-        ] as unknown as mapboxgl.ExpressionSpecification;
+        ] as unknown as maplibregl.ExpressionSpecification;
       };
 
       // Sites not proceeding are a faint outline: empty middle, thin dim ring, no
@@ -889,7 +827,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         id: 'sites-undated',
         type: 'circle',
         source: 'sites',
-        filter: ['==', ['get', 't0'], -1] as unknown as mapboxgl.FilterSpecification,
+        filter: ['==', ['get', 't0'], -1] as unknown as maplibregl.FilterSpecification,
         layout: { visibility: 'none' },
         paint: {
           'circle-radius': radius(4, 6, 12, 16),
@@ -906,10 +844,10 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         paint: {
           'circle-radius': radius(9, 13, 30, 41),
           'circle-color': color,
-          'circle-opacity': ['case', isNotProceeding, 0, 0.08] as unknown as mapboxgl.ExpressionSpecification,
+          'circle-opacity': ['case', isNotProceeding, 0, 0.08] as unknown as maplibregl.ExpressionSpecification,
           'circle-stroke-width': 1.5,
           'circle-stroke-color': color,
-          'circle-stroke-opacity': ['case', isNotProceeding, 0, 0.45] as unknown as mapboxgl.ExpressionSpecification,
+          'circle-stroke-opacity': ['case', isNotProceeding, 0, 0.45] as unknown as maplibregl.ExpressionSpecification,
         },
       });
 
@@ -935,7 +873,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
             'circle-opacity': 0,
             'circle-stroke-width': 3.5,
             'circle-stroke-color': '#2b312e',
-            'circle-stroke-opacity': ['case', isPipeline, 0.5, isNotProceeding, 0.5, 0] as unknown as mapboxgl.ExpressionSpecification,
+            'circle-stroke-opacity': ['case', isPipeline, 0.5, isNotProceeding, 0.5, 0] as unknown as maplibregl.ExpressionSpecification,
           },
         });
       }
@@ -946,13 +884,13 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         paint: {
           'circle-radius': radius(5, 8, 20, 27),
           'circle-color': color,
-          'circle-opacity': ['case', isOperating, 0.9, isPipeline, 0.12, isNotProceeding, 0, 0.4] as unknown as mapboxgl.ExpressionSpecification,
+          'circle-opacity': ['case', isOperating, 0.9, isPipeline, 0.12, isNotProceeding, 0, 0.4] as unknown as maplibregl.ExpressionSpecification,
           // A sharp edge reads as "outline"; the glow is what makes a dot look solid.
-          'circle-blur': ['case', isPipeline, 0, isNotProceeding, 0, LIGHT ? 0 : 0.3] as unknown as mapboxgl.ExpressionSpecification,
-          'circle-stroke-width': ['case', isPipeline, 2, isNotProceeding, 1.5, LIGHT ? 0.75 : 0] as unknown as mapboxgl.ExpressionSpecification,
+          'circle-blur': ['case', isPipeline, 0, isNotProceeding, 0, LIGHT ? 0 : 0.3] as unknown as maplibregl.ExpressionSpecification,
+          'circle-stroke-width': ['case', isPipeline, 2, isNotProceeding, 1.5, LIGHT ? 0.75 : 0] as unknown as maplibregl.ExpressionSpecification,
           // Light view: solid dots get a thin dark edge; rings keep the lens colour.
-          'circle-stroke-color': (LIGHT ? ['case', isPipeline, color, isNotProceeding, color, '#2b312e'] : color) as unknown as mapboxgl.ExpressionSpecification,
-          'circle-stroke-opacity': ['case', isNotProceeding, 0.7, 0.95] as unknown as mapboxgl.ExpressionSpecification,
+          'circle-stroke-color': (LIGHT ? ['case', isPipeline, color, isNotProceeding, color, '#2b312e'] : color) as unknown as maplibregl.ExpressionSpecification,
+          'circle-stroke-opacity': ['case', isNotProceeding, 0.7, 0.95] as unknown as maplibregl.ExpressionSpecification,
         },
       });
 
@@ -964,7 +902,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         id: 'sites-contested',
         type: 'circle',
         source: 'sites',
-        filter: ['==', ['get', 'contested'], true] as unknown as mapboxgl.FilterSpecification,
+        filter: ['==', ['get', 'contested'], true] as unknown as maplibregl.FilterSpecification,
         layout: { visibility: 'none' },
         paint: {
           'circle-radius': radius(8, 12, 28, 38),
@@ -990,7 +928,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
           id,
           type: 'circle',
           source: 'sites',
-          filter: ['==', ['get', 'fastTracked'], true] as unknown as mapboxgl.FilterSpecification,
+          filter: ['==', ['get', 'fastTracked'], true] as unknown as maplibregl.FilterSpecification,
           layout: { visibility: 'none' },
           paint: {
             'circle-radius': radius(rU, r0, r1, r2),
@@ -1016,7 +954,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         id: 'sites-named-platform-halo',
         type: 'circle',
         source: 'sites',
-        filter: ['==', ['get', 'namedPlatform'], true] as unknown as mapboxgl.FilterSpecification,
+        filter: ['==', ['get', 'namedPlatform'], true] as unknown as maplibregl.FilterSpecification,
         layout: { visibility: 'none' },
         paint: {
           'circle-radius': radius(5, 7, 13, 17),
@@ -1029,7 +967,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         id: 'sites-named-platform',
         type: 'circle',
         source: 'sites',
-        filter: ['==', ['get', 'namedPlatform'], true] as unknown as mapboxgl.FilterSpecification,
+        filter: ['==', ['get', 'namedPlatform'], true] as unknown as maplibregl.FilterSpecification,
         layout: { visibility: 'none' },
         paint: {
           'circle-radius': radius(2.5, 3, 6.5, 8.5),
@@ -1089,7 +1027,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
           })),
         },
       });
-      const depColor = ['match', ['get', 'dep'], 'rare_earth', C_ROSE, 'malaysia', C_OLIVE, 'chips', C_TEAL, 'hardware', C_UMBER, C_ROSE] as unknown as mapboxgl.ExpressionSpecification;
+      const depColor = ['match', ['get', 'dep'], 'rare_earth', C_ROSE, 'malaysia', C_OLIVE, 'chips', C_TEAL, 'hardware', C_UMBER, C_ROSE] as unknown as maplibregl.ExpressionSpecification;
       m.addLayer({
         id: 'supply-lines', type: 'line', source: 'supply-lines',
         layout: { visibility: 'none', 'line-cap': 'round' },
@@ -1097,7 +1035,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       });
       m.addLayer({
         id: 'supply-domestic', type: 'circle', source: 'sites',
-        filter: ['==', ['get', 'kind'], 'refinery'] as unknown as mapboxgl.FilterSpecification,
+        filter: ['==', ['get', 'kind'], 'refinery'] as unknown as maplibregl.FilterSpecification,
         layout: { visibility: 'none' },
         paint: {
           'circle-radius': 15, 'circle-color': C_GREEN, 'circle-opacity': 0,
@@ -1107,15 +1045,15 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       m.addLayer({
         id: 'supply-offshore-core', type: 'circle', source: 'supply-offshore',
         layout: { visibility: 'none' },
-        paint: { 'circle-radius': 10, 'circle-color': ['get', 'color'] as unknown as mapboxgl.ExpressionSpecification, 'circle-opacity': 0.85, 'circle-blur': 0.3 },
+        paint: { 'circle-radius': 10, 'circle-color': ['get', 'color'] as unknown as maplibregl.ExpressionSpecification, 'circle-opacity': 0.85, 'circle-blur': 0.3 },
       });
       m.addLayer({
         id: 'supply-offshore-label', type: 'symbol', source: 'supply-offshore',
         layout: {
           visibility: 'none',
-          'text-field': ['get', 'label'] as unknown as mapboxgl.ExpressionSpecification,
+          'text-field': ['get', 'label'] as unknown as maplibregl.ExpressionSpecification,
           'text-size': 10, 'text-offset': [0, 1.4], 'text-anchor': 'top',
-          'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Regular'],
+          'text-font': MAP_FONT,
         },
         paint: { 'text-color': LIGHT ? '#0a0c0b' : '#e6ebe6', 'text-halo-color': LIGHT ? '#ffffff' : '#0a0c0b', 'text-halo-width': 1.2 },
       });
@@ -1169,7 +1107,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         layout: {
           visibility: storiesRef.current ? 'visible' : 'none',
           'text-field': '\u201C',
-          'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold'],
+          'text-font': MAP_FONT,
           'text-size': ['interpolate', ['linear'], ['zoom'], 6.5, 0, 7, 11, 11, 15],
           'text-offset': [0, 0.28],
           'text-allow-overlap': true,
@@ -1183,7 +1121,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         const p = f.properties as Record<string, string>;
         const esc = (x: string) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
         const accent = LIGHT ? '#b0436e' : '#f28db2';
-        new mapboxgl.Popup({ closeButton: false, className: 'sovereignty-popup', maxWidth: '280px' })
+        new maplibregl.Popup({ closeButton: false, className: 'sovereignty-popup', maxWidth: '280px' })
           .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
           .setHTML(
             '<div style="background:var(--ci-field);border:1px solid ' + accent + ';border-radius:12px;padding:10px 13px;font-family:var(--font-fira),system-ui,sans-serif;color:var(--ci-ink);">' +
@@ -1279,7 +1217,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         const report =
           '<a href="' + CONTACT_URL + '" target="_blank" rel="noreferrer" style="color:' + (LIGHT ? 'var(--ci-link)' : color) + ';font-size:10px;text-decoration:none;">Report an error in this record ↗</a>';
 
-        new mapboxgl.Popup({ closeButton: false, className: 'sovereignty-popup' })
+        new maplibregl.Popup({ closeButton: false, className: 'sovereignty-popup' })
           .setLngLat(coords)
           .setHTML(
             '<div style="background:var(--ci-field);border:1px solid ' + color + ';border-radius:12px;padding:10px 14px;font-family:var(--font-fira),system-ui,sans-serif;font-size:11px;color:var(--ci-ink);min-width:200px;">' +
@@ -1304,7 +1242,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
     });
 
     map.current = m;
-  }, [tokenReady]);
+  }, []);
 
   // Show or hide the story layer.
   useEffect(() => {
@@ -1375,7 +1313,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         : null;
       const parts = [contestExpr ? null : base, stageExpr, flagExpr, timeExpr, contestExpr].filter(Boolean);
       const combined = parts.length > 1 ? ['all', ...parts] : (parts[0] ?? null);
-      m.setFilter(id, (combined ?? null) as unknown as mapboxgl.FilterSpecification);
+      m.setFilter(id, (combined ?? null) as unknown as maplibregl.FilterSpecification);
     }
   }, [stageFilter, flagFilter, timelineOn, tlIdx, tlMonths]);
 
@@ -1653,7 +1591,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
       data-theme={theme}
       style={{ position: 'relative', width: '100vw', height: '100vh', background: 'var(--ci-field)', ...(THEME_VARS[theme] as React.CSSProperties) }}
     >
-      <style>{'.sovereignty-popup .mapboxgl-popup-content{background:transparent;box-shadow:none;padding:0}.sovereignty-popup .mapboxgl-popup-tip{display:none}'}</style>
+      <style>{'.sovereignty-popup .maplibregl-popup-content{background:transparent;box-shadow:none;padding:0}.sovereignty-popup .maplibregl-popup-tip{display:none}'}</style>
       <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
 
       {onToggleTheme && (
@@ -2312,7 +2250,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
                   const el = document.createElement('div');
                   el.style.cssText = 'width:12px;height:12px;border-radius:50%;background:#3f4aa8;border:2px solid #fff;box-shadow:0 0 0 1px #3f4aa8';
                   el.setAttribute('aria-label', 'Your location');
-                  meMarker.current = new mapboxgl.Marker({ element: el });
+                  meMarker.current = new maplibregl.Marker({ element: el });
                 }
                 meMarker.current.setLngLat(ll).addTo(m);
                 setChromeOpen(false);
@@ -2334,7 +2272,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
                   .slice(0, 3);
                 setNearby(near);
                 if (!near.length) { m.flyTo({ center: ll, zoom: 9.5, duration: 1200 }); return; }
-                const b = new mapboxgl.LngLatBounds(ll, ll);
+                const b = new maplibregl.LngLatBounds(ll, ll);
                 near.forEach((n) => b.extend((n.f.geometry as GeoJSON.Point).coordinates as [number, number]));
                 m.fitBounds(b, { padding: { top: 90, bottom: 300, left: 40, right: 40 }, maxZoom: 11, duration: 1200 });
               },
@@ -2362,7 +2300,7 @@ export default function Map({ theme = 'dark', onToggleTheme }: { theme?: Theme; 
         {/* What is currently on. The rail collapses to stay short, which means
               the controls no longer show their own state — so this says it
               instead, with the same mark each thing wears on the map. It sits at
-              the foot of the column rather than pinned bottom-left, where Mapbox's
+              the foot of the column rather than pinned bottom-left, where the map's
               own logo and compass sat on top of it and a tall list ran off screen. */}
         <div
           className="ci-legend"

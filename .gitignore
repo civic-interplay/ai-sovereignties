@@ -100,3 +100,6 @@ content updates/
 # anyone can fetch the document themselves and prove they have the same bytes.
 # The manifest in docs/disclosure-audit/SOURCES.md lists every one.
 docs/disclosure-audit/*.pdf
+
+# copied from node_modules by scripts/basemap/copy-worker.mjs
+/public/maplibre

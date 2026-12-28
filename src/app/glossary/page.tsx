@@ -407,7 +407,7 @@ export default async function Glossary() {
           The tracker itself is a <span style={{ color: STRONG }}>Notion</span> database — the single source of
           truth that every view queries live. The map and these sheets are a{' '}
           <span style={{ color: STRONG }}>Next.js</span> (React) application rendering the map through{' '}
-          <span style={{ color: STRONG }}>Mapbox GL</span>, deployed via OpenNext to{' '}
+          <span style={{ color: STRONG }}>MapLibre GL</span>, deployed via OpenNext to{' '}
           <span style={{ color: STRONG }}>Cloudflare Workers</span> at the edge. Code, methods and the compute
           log are versioned in the open on <span style={{ color: STRONG }}>GitHub</span>, where a fortnightly{' '}
           <span style={{ color: STRONG }}>GitHub Actions</span> pipeline sweeps press coverage (GDELT) and
