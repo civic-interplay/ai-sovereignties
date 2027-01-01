@@ -131,7 +131,7 @@
   },
   {
     "date": "2026-12-16",
-    "commit": "working",
+    "commit": "95b1a4c",
     "dataCentres": 185,
     "operating": 75,
     "pipeline": 102,
@@ -140,6 +140,19 @@
     "mwPipeline": 27901,
     "proposedSites": 30,
     "newsItems": 128,
+    "newsHumanChecked": 0
+  },
+  {
+    "date": "2027-01-01",
+    "commit": "working",
+    "dataCentres": 187,
+    "operating": 75,
+    "pipeline": 104,
+    "withMw": 96,
+    "mwOperating": 1917,
+    "mwPipeline": 29932,
+    "proposedSites": 29,
+    "newsItems": 133,
     "newsHumanChecked": 0
   }
 ]

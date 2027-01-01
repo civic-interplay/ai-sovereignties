@@ -1,6 +1,6 @@
 # Data dictionary
 
-Snapshot 2026-12-16. Blank means not recorded or not disclosed — never zero.
+Snapshot 2027-01-01. Blank means not recorded or not disclosed — never zero.
 
 ## sites.csv
 

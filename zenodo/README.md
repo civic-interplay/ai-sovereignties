@@ -1,6 +1,6 @@
 # AI Sovereignties — Australian data centre tracker (summary data)
 
-**Snapshot: 2026-12-16** · Sarah Barns (RMIT University), Civic Interplay
+**Snapshot: 2027-01-01** · Sarah Barns (RMIT University), Civic Interplay
 · Concept DOI [10.5281/zenodo.21026429](https://doi.org/10.5281/zenodo.21026429) (always resolves to the latest version)
 · Live version: <https://datacentres.civicinterplay.io> · Code: <https://github.com/civic-interplay/ai-sovereignties>
 · Licence: CC-BY-4.0
@@ -14,34 +14,35 @@ and water arrangements, and the public contestation forming around them.
 
 | File | Rows | Grain |
 |---|---|---|
-| `sites.csv` | 243 | One row per tracked site or project. |
-| `contestation_items.csv` | 128 | One row per source event (article, submission, motion, statement). Joins to sites on `site_id`. |
-| `rejected_candidates.csv` | 27 | Candidates the pipeline proposed and a human rejected. NOT sites — kept as the discovery false-positive log. |
+| `sites.csv` | 244 | One row per tracked site or project. |
+| `contestation_items.csv` | 133 | One row per source event (article, submission, motion, statement). Joins to sites on `site_id`. |
+| `rejected_candidates.csv` | 29 | Candidates the pipeline proposed and a human rejected. NOT sites — kept as the discovery false-positive log. |
 | `data-dictionary.md` | — | Every column, defined. |
 
 ## What is in this snapshot
 
-- **193** data-centre rows; **50** other infrastructure rows.
-- **188** rows carry coordinates and appear on the published map.
-- **30** rows are unreviewed pipeline discoveries, prefixed `[PROPOSED]`, excluded from all published statistics.
-- **27** candidates were proposed by the pipeline and rejected by a human. From v0.2.1 they live in `rejected_candidates.csv` rather than in `sites.csv`, where earlier versions mixed them in. They are published, not deleted: they are the only direct measure of how precise automated discovery is, and removing them would make the pipeline's error rate unmeasurable.
-- **88** of 128 contestation items are below the 0.6 confidence threshold and have not been human-checked.
+- **193** data-centre rows; **51** other infrastructure rows.
+- **190** rows carry coordinates and appear on the published map.
+- **29** rows are unreviewed pipeline discoveries, prefixed `[PROPOSED]`, excluded from all published statistics.
+- **29** candidates were proposed by the pipeline and rejected by a human. From v0.2.1 they live in `rejected_candidates.csv` rather than in `sites.csv`, where earlier versions mixed them in. They are published, not deleted: they are the only direct measure of how precise automated discovery is, and removing them would make the pipeline's error rate unmeasurable.
+- **93** of 133 contestation items are below the 0.6 confidence threshold and have not been human-checked.
 
 Data-centre rows by jurisdiction:
 
 | Jurisdiction | Data-centre rows |
 |---|---|
-| Victoria | 68 |
+| Victoria | 67 |
 | New South Wales | 56 |
 | Queensland | 20 |
 | Western Australia | 18 |
 | South Australia | 14 |
 | Tasmania | 9 |
 | ACT | 8 |
+| Northern Territory | 1 |
 
 ## Caveats a reuser must carry
 
-**1. A blank is an absence of disclosure, not a zero.** Only **99 of 193**
+**1. A blank is an absence of disclosure, not a zero.** Only **100 of 193**
 data-centre rows carry a capacity figure, and where one exists it frequently
 comes from operator marketing rather than the planning record. Our August 2026
 audit of Victorian approvals found that of the twelve records that remain
@@ -96,7 +97,7 @@ by the automated sweep and enter only through manual ingestion.
 
 ## Citation
 
-> Barns, S. (2026). *Data Centres Transparency Project: Mapping AI
+> Barns, S. (2027). *Data Centres Transparency Project: Mapping AI
 > Sovereignties through Civic AI (Australian view)* [Data set]. Zenodo.
 > https://doi.org/10.5281/zenodo.21026429
 
