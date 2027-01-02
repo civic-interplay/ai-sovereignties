@@ -24,7 +24,6 @@ SITES = 'https://datacentres.civicinterplay.io/api/sites'
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'basemap'
 AUSTRALIA = '112,-44,154.5,-9.5'
 WORLD_MAX, AU_MAX, SITE_MAX, SITE_PAD = 4, 9, 13, 0.05   # zooms, and degrees around a site
-GROUND = [[150.911, -27.093], [150.7745, -33.846]]       # centres of the two ground layer places
 
 KEEP_LAYERS = {'earth', 'water', 'roads', 'boundaries', 'places'}
 KEEP_KEYS = {'kind', 'kind_detail', 'name', 'name:en', 'min_zoom', 'population_rank'}
@@ -106,7 +105,7 @@ def slim(tile):
 def main():
     req = urllib.request.Request(SITES, headers={'User-Agent': 'civic-interplay-map-build'})
     sites = json.load(urllib.request.urlopen(req, timeout=30))['features']
-    points = [f['geometry']['coordinates'] for f in sites if (f['geometry'] or {}).get('type') == 'Point'] + GROUND
+    points = [f['geometry']['coordinates'] for f in sites if (f['geometry'] or {}).get('type') == 'Point']
     near = unary_union([box(x - SITE_PAD, y - SITE_PAD, x + SITE_PAD, y + SITE_PAD) for x, y in points])
     with tempfile.TemporaryDirectory() as tmp:
         region = Path(tmp, 'near.geojson')
